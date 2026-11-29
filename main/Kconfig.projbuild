@@ -1,0 +1,29 @@
+menu "Router Configuration"
+    menu "SoftAP Configuration"
+        comment "SoftAP Configuration"
+        
+        config ESP_WIFI_AP_SSID
+            string "WiFi AP SSID"
+            default "MyRouter"
+
+        config ESP_WIFI_AP_PASSWORD
+            string "WiFi AP Password"
+            default "MyRouter123"
+        
+        config ESP_WIFI_MAX_CONNECTION
+            int "Maximum connections to AP"
+            default 3
+    endmenu
+
+    menu "STA Configuration"
+        comment "STA Configuration"
+
+        config ESP_WIFI_REMOTE_AP_SSID
+            string "WiFi Remote AP SSID"
+            default "ssid"
+
+        config ESP_WIFI_REMOTE_AP_PASSWORD
+            string "WiFi Remote AP SSID"
+            default "password"
+    endmenu
+endmenu
