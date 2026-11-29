@@ -9,7 +9,8 @@
 #include "lwip/lwip_napt.h"
 #include "esp_log.h"
 #include "esp_err.h"
-
+#include "app_context.h"
+#include "dns_server_task.h"
 
 #define WIFI_CONNECTED_BIT BIT0
 #define WIFI_FAIL_BIT BIT1
@@ -26,6 +27,10 @@ static const char *TAG = "Router";
 static EventGroupHandle_t wifi_event_group;
 static esp_netif_t *sta;
 static esp_netif_t *ap;
+
+app_context_t app_ctx = {
+    .stop = false,
+};
 
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
@@ -148,6 +153,10 @@ void app_main(void)
         esp_netif_set_default_netif(sta);
         if (esp_netif_napt_enable(ap) != ESP_OK) {
             ESP_LOGE(TAG, "NAPT is not enabled");
+        }
+        
+        if (router_dns_server_start(&app_ctx) != ESP_OK) {
+            ESP_LOGE(TAG, "Failed to start DNS server");
         }
     }
 }
