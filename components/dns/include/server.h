@@ -31,3 +31,4 @@ dns_result_t dns_process(dns_server_t dns, const msg_t *req, msg_t *resp);
 
 transaction_id_t dns_get_transaction_id(const msg_t *req);
 void dns_set_transaction_id(msg_t *req, transaction_id_t transaction_id);
+domain_t dns_get_domain(const msg_t *req);

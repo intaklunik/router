@@ -4,7 +4,7 @@
 #include "lwip/sockets.h"
 #include "server.h"
 
-#define MAX_PENDING_REQUESTS 10
+#define MAX_PENDING_REQUESTS 30
 
 void router_init_pending_requests();
 void router_free_pending_requests();

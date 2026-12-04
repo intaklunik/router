@@ -32,6 +32,14 @@ app_context_t app_ctx = {
     .stop = false,
 };
 
+void app_context_init() { // TODO
+      esp_netif_dns_info_t dns;
+    esp_netif_get_dns_info(sta, ESP_NETIF_DNS_MAIN, &dns);
+
+    app_ctx.stop = false;
+    app_ctx.ip = dns.ip.u_addr.ip4;
+}
+
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
     if (event_base == WIFI_EVENT) {
@@ -115,7 +123,7 @@ static void wifi_start()
     ESP_ERROR_CHECK(esp_wifi_start());
 }
 
-esp_ip_addr_t softap_set_dns_addr()
+void softap_set_dns_addr()
 {
     esp_netif_dns_info_t dns;
     esp_netif_get_dns_info(sta, ESP_NETIF_DNS_MAIN, &dns);
@@ -124,8 +132,6 @@ esp_ip_addr_t softap_set_dns_addr()
     ESP_ERROR_CHECK(esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_DOMAIN_NAME_SERVER, &dhcps_offer_option, sizeof(dhcps_offer_option)));
     ESP_ERROR_CHECK(esp_netif_set_dns_info(ap, ESP_NETIF_DNS_MAIN, &dns));
     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_dhcps_start(ap));
-
-    return dns.ip;
 }
 
 void app_main(void)
@@ -151,13 +157,13 @@ void app_main(void)
     pdFALSE, pdFALSE, portMAX_DELAY);
 
     if (bits & WIFI_CONNECTED_BIT) {
-        esp_ip_addr_t ip = softap_set_dns_addr();
+     //   softap_set_dns_addr();
         esp_netif_set_default_netif(sta);
         if (esp_netif_napt_enable(ap) != ESP_OK) {
             ESP_LOGE(TAG, "NAPT is not enabled");
         }
-        
-        if (router_dns_server_start(&app_ctx, ip) != ESP_OK) {
+        app_context_init();
+        if (router_dns_server_start(&app_ctx) != ESP_OK) {
             ESP_LOGE(TAG, "Failed to start DNS server");
         }
     }

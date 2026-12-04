@@ -10,16 +10,8 @@
 
 static const char *TAG = "DNS Server";
 
-struct args {
-    app_context_t *ctx;
-    esp_ip_addr_t ip;
-};
-
 static void dns_server_task(void *args) {
-    struct args *a = (struct args *)args;
-    app_context_t *ctx = a->ctx;
-    dns_server_t server = ctx->server;
-    esp_ip_addr_t ip = a->ip;
+    app_context_t *ctx = (app_context_t *)args;
     int err;
     int sock;
     struct sockaddr_in dest_addr = {
@@ -27,6 +19,12 @@ static void dns_server_task(void *args) {
         .sin_family = AF_INET,
         .sin_port = htons(DNS_PORT),
     };
+
+    dns_server_t server = dns_server_init();
+    ctx->server = server;
+    router_init_pending_requests();
+
+    ESP_LOGI(TAG, "Starting DNS server on %s:%d" , inet_ntoa(*(struct in_addr *)&ctx->ip.addr), DNS_PORT);
 
     sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_IP);
     err = bind(sock, (struct sockaddr *)&dest_addr, sizeof(dest_addr));
@@ -38,7 +36,7 @@ static void dns_server_task(void *args) {
     socklen_t slen = sizeof(request_addr);
     struct sockaddr_in response_addr;
     struct sockaddr_in forward_addr = {
-        .sin_addr.s_addr = ip.u_addr.ip4.addr,
+        .sin_addr.s_addr = ctx->ip.addr,
         .sin_family = AF_INET,
         .sin_port = htons(DNS_PORT),
     };
@@ -49,6 +47,9 @@ static void dns_server_task(void *args) {
     };
     msg_t response;
     dns_result_t dns_result;
+
+    dns_domain_block(server, "www.google.com");
+    dns_domain_block(server, "www.instagram.com");
 
     while (!ctx->stop) {
         request.len = recvfrom(sock, request.buf, DNS_UDP_PACKET_SIZE, 0, (struct sockaddr *)&request_addr, &slen);
@@ -61,9 +62,11 @@ static void dns_server_task(void *args) {
             switch (dns_result) {
                 case DNS_RESULT_OK: // move forward
                     router_add_pending_request(&request, &request_addr);
+                    ESP_LOGI(TAG, "Forwarding request for domain: %s to upstream DNS server", dns_get_domain(&request));
                     sendto(sock, request.buf, request.len, 0, (struct sockaddr *)&forward_addr, sizeof(forward_addr));
                     break;
                 case DNS_RESULT_BLOCKED: // send blocked response back
+                    ESP_LOGI(TAG, "Send Blocked domain: %s", dns_get_domain(&request));
                     sendto(sock, response.buf, response.len, 0, (struct sockaddr *)&request_addr, sizeof(request_addr));
                     break;
                 case DNS_RESULT_ERR:
@@ -88,7 +91,7 @@ static void dns_server_task(void *args) {
     vTaskDelete(NULL);
 }
 
-esp_err_t router_dns_server_start(app_context_t *ctx, esp_ip_addr_t ip) {
+esp_err_t router_dns_server_start(app_context_t *ctx) {
     BaseType_t err = xTaskCreate(dns_server_task, "dns_server", 4096, ctx, 5, NULL);
 
     return err == pdPASS ? ESP_OK : ESP_FAIL;

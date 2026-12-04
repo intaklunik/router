@@ -9,7 +9,7 @@ set(EXTRA_COMPONENT_DIRS  "../components")
 # This can be overridden from CMake cache:
 # - when invoking CMake directly: cmake -D TEST_COMPONENTS="xxxxx" ..
 #
-set(TEST_COMPONENTS "pending_request" CACHE STRING "List of components to test")
+set(TEST_COMPONENTS "pending_request;dns" CACHE STRING "List of components to test" FORCE)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # "Trim" the build. Include the minimal set of components, main, and anything it depends on.
