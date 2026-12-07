@@ -11,6 +11,7 @@
 #include "esp_err.h"
 #include "app_context.h"
 #include "dns_server_task.h"
+#include "server/server.h"
 
 #define WIFI_CONNECTED_BIT BIT0
 #define WIFI_FAIL_BIT BIT1
@@ -46,6 +47,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
         switch (event_id) {
             case WIFI_EVENT_AP_START:
                 ESP_LOGI(TAG, "SoftAP started");
+                router_web_server_start();
                 break;
             case WIFI_EVENT_AP_STACONNECTED:
                 wifi_event_ap_staconnected_t *event_staconnected = (wifi_event_ap_staconnected_t *)event_data;

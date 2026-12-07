@@ -1,0 +1,98 @@
+<html>
+<head>
+  <title>MyRouter</title>
+  <script type="module" src="js/script.js" defer></script>
+ <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <h1>MyRouter</h1>
+  <h4 class="section">Wi-Fi devices</h4>
+  <div class="info-block">
+    <div class="control-panel">
+      <button class="refresh-button">Refresh</button>
+    </div>
+    <table id="tableDevices">
+      <thead>
+        <tr>
+          <th>Device Name</th>
+          <th>Device Info</th>
+          <th>Status</th>
+        </tr>
+      </thead>  
+      <tbody></tbody>
+    </table>
+  </div>
+  <h4 class="section">DHCP Static IP Configuration</h4>
+  <div class="info-block">
+    <div class="control-panel">
+      <button class="refresh-button">Refresh</button>
+      <button class="new-button">New</button>
+      <button class="delete-button">Delete</button>
+    </div>
+    <form class="add-form">
+      <input name="MAC Address" type="text" placeholder="MAC Address" required>
+      <input name="IP Address" type="text" placeholder="IP Address" required>
+     <div class="form-actions">
+        <button type="submit" class="add-button">Apply</button>
+        <button type="reset" class="cancel-button">Cancel</button>
+      </div>
+    </form>
+    <table id="tableStaticIP" class="editable">
+      <thead>
+        <tr>
+          <th>MAC Address</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>  
+      <tbody></tbody>
+    </table>
+  </div>
+  <h4 class="section">Static DNS Configuration</h4>
+  <div class="info-block">
+    <div class="control-panel">
+      <button class="refresh-button">Refresh</button>
+      <button class="new-button">New</button>
+      <button class="delete-button">Delete</button>
+    </div>
+    <form class="add-form">
+      <input name="Domain Name" type="text" placeholder="Domain Name" required>
+      <input name="IP Address" type="text" placeholder="IP Address" required>
+     <div class="form-actions">
+        <button type="submit" class="add-button">Apply</button>
+        <button type="reset" class="cancel-button">Cancel</button>
+      </div>
+    </form>
+  <table id="tableStaticDNS" class="editable">
+    <thead>
+      <tr>
+        <th>Domain Name</th>
+        <th>IP Address</th>
+      </tr>
+    </thead>
+    <tbody></tbody>  
+  </table>
+  </div>
+  <h4 class="section">DNS Blacklist</h4>
+  <div class="info-block">
+    <div class="control-panel">
+      <button class="refresh-button">Refresh</button>
+      <button class="new-button">New</button>
+      <button class="delete-button">Delete</button>
+    </div>
+    <form class="add-form">
+      <input name="Domain Name" type="text" placeholder="Domain Name" required>
+      <div class="form-actions">
+        <button type="submit" class="add-button">Apply</button>
+        <button type="reset" class="cancel-button">Cancel</button>
+      </div>
+    </form>
+    <table id="tableBlacklistDNS" class="editable">
+    <thead>
+      <tr>
+        <th>Domain Name</th>
+      </tr>
+    </thead>
+    <tbody></tbody>  
+  </table>
+</body>
+</html>

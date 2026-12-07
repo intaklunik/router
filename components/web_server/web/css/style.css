@@ -1,0 +1,112 @@
+body {
+    background-color: #f1f7fe;
+    color: #212121;
+    padding: 0% 20% 10%;
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    
+}
+
+table {
+    border-collapse: collapse;
+    text-align: center;
+}
+
+th {
+    background-color: #bcdaff;
+}
+
+tr:nth-child(even) {
+    background-color: #eee;
+}
+
+.editable tbody tr.selected {
+    background-color: #0066ff;
+    color: white;
+}
+
+.section {
+    text-align: left;
+    margin: 0;
+    color: #312323;
+}
+
+button, input, tr {
+    height: 30px;
+    font-size: .7rem;
+    padding: 4px 15px;
+}
+
+table, form {
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: #fff;
+    width: 100%;
+}
+
+.info-block {
+    display: none;
+    width: 100%;
+    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.info-block.shown {
+    display: flex;
+}
+
+.control-panel {
+    width: 100%;
+    margin-bottom: 4px;
+}
+
+.control-panel button {
+    text-decoration: underline;
+    background: none;
+    border: none;
+    padding: 0;
+    border-bottom: 0;
+}
+
+.add-form{
+    display: none;
+    width: 200px;
+    flex-direction: column;
+}
+
+.add-form.shown {
+    display: flex;
+}
+
+.form-actions {  
+    display: flex;
+    width: 100%; 
+}
+
+.add-form button {
+    flex: 1;
+    background-color: #0066ff; 
+    color: #fff;
+    border: 0;
+    font-weight: 600;
+}
+
+.add-form .cancel-button {
+    background-color: #c6c6c6;
+    color: black;
+}
+
+.add-form .cancel-button:hover {
+    background-color: #a7a7a7;
+}
+
+.add-form input {
+   background: none;
+   border: 0;
+   outline: 0;
+   border-bottom: 1px solid #eee;
+}
+
