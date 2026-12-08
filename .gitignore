@@ -1,3 +1,7 @@
 .vscode/
 build/
 sdkconfig
+.venv/
+node_modules/
+managed_components/
+dependencies.lock

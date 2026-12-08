@@ -1,0 +1,15 @@
+TableDevices.devices        max_count:10
+TableDevices.Device.name    max_length:32
+TableDevices.Device.mac     max_size:6 fixed_length:true
+TableDevices.Device.ip4     max_size:4 fixed_length:true
+
+TableStaticIP.records       max_count:10
+StaticIPRecord.mac          max_size:6 fixed_length:true
+StaticIPRecord.ip4          max_size:4 fixed_length:true
+
+TableStaticDNS.records      max_count:10
+StaticDNSRecord.domain      max_length:32
+StaticDNSRecord.ip4         max_size:4 fixed_length:true
+
+TableBlacklistDNS.records   max_count:10
+BlacklistDNSRecord.domain   max_length:32

@@ -12,6 +12,7 @@
 #include "app_context.h"
 #include "dns_server_task.h"
 #include "server/server.h"
+#include "info.h"
 
 #define WIFI_CONNECTED_BIT BIT0
 #define WIFI_FAIL_BIT BIT1
@@ -52,6 +53,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
             case WIFI_EVENT_AP_STACONNECTED:
                 wifi_event_ap_staconnected_t *event_staconnected = (wifi_event_ap_staconnected_t *)event_data;
                 ESP_LOGI(TAG, "Station " MACSTR" joined, AID=%d\n", MAC2STR(event_staconnected->mac), event_staconnected->aid);
+                info_new_device_record(NULL, event_staconnected->mac, 0);
                 break;
             case WIFI_EVENT_AP_STADISCONNECTED:
                 wifi_event_ap_stadisconnected_t *event_stadisconnected = (wifi_event_ap_stadisconnected_t *)event_data;
@@ -75,6 +77,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
             case IP_EVENT_ASSIGNED_IP_TO_CLIENT:
                 ip_event_assigned_ip_to_client_t *event_assigned_ip = (ip_event_assigned_ip_to_client_t *)event_data;
                 ESP_LOGI(TAG, "Assigned IP "IPSTR" to client "MACSTR, IP2STR(&event_assigned_ip->ip), MAC2STR(event_assigned_ip->mac));
+                info_update_device_record(event_assigned_ip->mac, event_assigned_ip->hostname, event_assigned_ip->ip.addr);
                 break;
         }
     }
