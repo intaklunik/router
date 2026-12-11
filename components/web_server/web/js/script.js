@@ -1,4 +1,4 @@
-const root =  require("./info_pb.js"); //await protobuf.load("info.proto");
+const root =  require("./info_pb.js");
 
 const sections = document.querySelectorAll(".section");
 const refreshButtons = document.querySelectorAll(".refresh-button");
@@ -7,7 +7,64 @@ const deleteButtons = document.querySelectorAll(".delete-button");
 const editableTables = document.querySelectorAll(".editable tbody");
 const addForms = document.querySelectorAll(".add-form");
 
-const tableConfigs = {};
+const tableConfigs = {
+    tableDevices: {
+        uri: '/tableDevices',
+        msgType: root.TableDevices,
+        getRecords: msg => msg.getDevicesList(),
+        recordType: [
+            { value: device => device.getName(), formatter: "name" },
+            { value: device => device.getMac(), formatter: "macAddress" },
+            { value: device => device.getIp4(), formatter: "ipAddress" },
+        ],
+    },
+    tableStaticIP: {
+        uri: '/tableStaticIP',
+        msgType: root.TableStaticIP,
+        getRecords: msg => msg.getRecordsList(),
+        recordType: [
+            { value: record => record.getMac(), formatter: "macAddress" },
+            { value: record => record.getIp4(), formatter: "ipAddress" },
+        ],
+        newRecord: {
+            msgCreate: () => new root.StaticIPRecord(),
+            fields: [
+                { setData: (msg, data) => msg.setMac(data.get('mac')) },
+                { setData: (msg, data) => msg.setIp4(data.get('ip4')) }
+            ]
+        },
+    },
+    tableStaticDNS: {
+        uri: '/tableStaticDNS',
+        msgType: root.TableStaticDNS,
+        getRecords: msg => msg.getRecordsList(),
+        recordType: [
+            { value: record => record.getDomain(), formatter: "name" },
+            { value: record => record.getIp4(), formatter: "ipAddress" },
+        ],
+        newRecord: {
+            msgCreate: () => new root.StaticDNSRecord(),
+            fields: [
+                { setData: (msg, data) => msg.setDomain(data.get('domain')) },
+                { setData: (msg, data) => msg.setIp4(data.get('ip4')) }
+            ]
+        },
+    },
+    tableBlacklistDNS: {
+        uri: '/tableBlacklistDNS',
+        msgType: root.TableBlacklistDNS,
+        getRecords: msg => msg.getRecordsList(),
+        recordType: [
+            { value: record => record.getDomain(), formatter: "name" },
+        ],
+        newRecord: {
+            msgCreate: () => new root.BlacklistDNSRecord(),
+            fields: [
+                { setData: (msg, data) => msg.setDomain(data.get('domain')) },
+            ]
+        },
+    },
+};
 
 sections.forEach((section, index) => {
     const infoBlock = section.nextElementSibling;
@@ -34,9 +91,31 @@ function formatField(fieldName, value) {
     return formatter ? formatter(value) : value;
 }
 
-async function updateTable(table)
-{
+async function updateTable(table) {
+    const tableConfig = tableConfigs[table.id];
+    const tbody = table.querySelector("tbody");
+    
+    const response = await fetch(tableConfig.uri);
+    if (!response.ok) {
+        throw new Error(`HTTP error: ${response.status}`);
+    }
+    
+    const arrayBuffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    const message = tableConfig.msgType.deserializeBinary(bytes);
 
+    const records = tableConfig.getRecords(message);
+
+    tbody.innerHTML = "";
+    records.forEach(record => {
+        const row = document.createElement("tr");
+        tableConfig.recordType.forEach(col => {
+            const td = document.createElement("td");
+            td.textContent = formatField(col.formatter, col.value(record));
+            row.appendChild(td);
+        });
+        tbody.appendChild(row);
+    });
 }
 
 newButtons.forEach(newButton => {
