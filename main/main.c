@@ -11,7 +11,7 @@
 #include "esp_err.h"
 #include "app_context.h"
 #include "dns_server_task.h"
-#include "server/server.h"
+#include "web_server.h"
 #include "info.h"
 
 #define WIFI_CONNECTED_BIT BIT0

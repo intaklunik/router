@@ -1,9 +1,9 @@
 #include "esp_http_server.h"
-#include "server.h"
+#include "web_server.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "info.h"
-#include "proto/info.pb.h"
+#include "info.pb.h"
 
 
 static const char *TAG = "Web Server";

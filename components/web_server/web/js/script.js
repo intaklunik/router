@@ -1,4 +1,4 @@
-const root =  require("./info_pb.js");
+const root =  require("info_pb");
 
 const sections = document.querySelectorAll(".section");
 const refreshButtons = document.querySelectorAll(".refresh-button");
@@ -99,7 +99,7 @@ async function updateTable(table) {
     if (!response.ok) {
         throw new Error(`HTTP error: ${response.status}`);
     }
-    
+
     const arrayBuffer = await response.arrayBuffer();
     const bytes = new Uint8Array(arrayBuffer);
     const message = tableConfig.msgType.deserializeBinary(bytes);

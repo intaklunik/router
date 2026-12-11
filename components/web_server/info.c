@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include "string.h"
-#include "proto/info.pb.h"
+#include "info.pb.h"
 #include "pb_encode.h"
 #include "pb_decode.h"
 #include "esp_log.h"
