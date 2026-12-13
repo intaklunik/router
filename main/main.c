@@ -12,7 +12,7 @@
 #include "app_context.h"
 #include "dns_server_task.h"
 #include "web_server.h"
-#include "info.h"
+#include "storage.h"
 
 #define WIFI_CONNECTED_BIT BIT0
 #define WIFI_FAIL_BIT BIT1
@@ -53,11 +53,12 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
             case WIFI_EVENT_AP_STACONNECTED:
                 wifi_event_ap_staconnected_t *event_staconnected = (wifi_event_ap_staconnected_t *)event_data;
                 ESP_LOGI(TAG, "Station " MACSTR" joined, AID=%d\n", MAC2STR(event_staconnected->mac), event_staconnected->aid);
-                info_new_device_record(NULL, event_staconnected->mac, 0);
+                storage_new_device_record(NULL, event_staconnected->mac, 0);
                 break;
             case WIFI_EVENT_AP_STADISCONNECTED:
                 wifi_event_ap_stadisconnected_t *event_stadisconnected = (wifi_event_ap_stadisconnected_t *)event_data;
                 ESP_LOGI(TAG, "Station "MACSTR" left, AID=%d, reason:%d\n", MAC2STR(event_stadisconnected->mac), event_stadisconnected->aid, event_stadisconnected->reason);
+                storage_remove_device_record(event_stadisconnected->mac);
                 break;
             case WIFI_EVENT_STA_START:
                 esp_wifi_connect();
@@ -77,7 +78,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
             case IP_EVENT_ASSIGNED_IP_TO_CLIENT:
                 ip_event_assigned_ip_to_client_t *event_assigned_ip = (ip_event_assigned_ip_to_client_t *)event_data;
                 ESP_LOGI(TAG, "Assigned IP "IPSTR" to client "MACSTR, IP2STR(&event_assigned_ip->ip), MAC2STR(event_assigned_ip->mac));
-                info_update_device_record(event_assigned_ip->mac, event_assigned_ip->hostname, event_assigned_ip->ip.addr);
+                storage_update_device_record(event_assigned_ip->mac, event_assigned_ip->hostname, event_assigned_ip->ip.addr);
                 break;
         }
     }
@@ -147,6 +148,8 @@ void app_main(void)
         ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
+
+    storage_init();
 
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());

@@ -5,6 +5,7 @@
 #include "pb_decode.h"
 #include "esp_log.h"
 #include "info.h"
+#include "device_info.h"
 
 
 static const char *TAG = "Info";
@@ -26,6 +27,18 @@ static inline esp_err_t info_get_table(uint8_t *buffer, size_t *buflen, size_t t
 }
 
 esp_err_t info_get_table_devices(uint8_t *buffer, size_t *buflen) {
+    storage_device_iter_t iter = storage_get_device_list_iter();
+    TableDevices_Device *record;
+    int i = 0;
+
+    for (i = 0; i < TableDevices_size; ++i) {
+        record = &tDevices.devices[i];
+        if (storage_get_next_device(&iter, record->name, record->mac, record->ip4) != ESP_OK) {
+            break;
+        }
+    }
+    tDevices.devices_count = i;
+    
     return info_get_table(buffer, buflen, TableDevices_size, TableDevices_fields, &tDevices);
 }
 
@@ -39,66 +52,6 @@ esp_err_t info_get_table_static_dns(uint8_t *buffer, size_t *buflen) {
 
 esp_err_t info_get_table_blacklist_dns(uint8_t *buffer, size_t *buflen) {
     return info_get_table(buffer, buflen, TableBlacklistDNS_size, TableBlacklistDNS_fields, &tBlacklistDNS);
-}
-
-static inline TableDevices_Device * info_get_device(uint8_t mac[6]) {
-    for (int i = 0; i < tDevices.devices_count; ++i) {
-        if (memcmp(tDevices.devices[i].mac, mac, 6) == 0) {
-            return &tDevices.devices[i];
-        }
-    }
-
-    ESP_LOGE(TAG, "Device not found");
-    return NULL;
-}
-
-esp_err_t info_new_device_record(const char *name, uint8_t mac[6], uint32_t ip) {
-    TableDevices_Device *record = &tDevices.devices[tDevices.devices_count];
-    
-    if (name) {
-        strncpy(record->name, name, sizeof(record->name));
-    }
-
-    memcpy(record->mac, mac, 6); // TODO
-    memcpy(record->ip4, &ip, sizeof(ip));
-
-    ++tDevices.devices_count;
-
-    return ESP_OK;
-}
-
-esp_err_t info_update_device_record(uint8_t mac[6], const char *name, uint32_t ip) {
-    TableDevices_Device *device = info_get_device(mac);
-    if (device == NULL) {
-        return ESP_ERR_INVALID_MAC;
-    }
-    if (name) {
-        strncpy(device->name, name, sizeof(device->name));
-    }
-    memcpy(device->ip4, &ip, sizeof(ip));
-
-    return ESP_OK;
-}
-
-esp_err_t info_update_device_record_name(uint8_t mac[6], const char *name) {
-    TableDevices_Device *device = info_get_device(mac);
-    if (device == NULL) {
-        return ESP_ERR_INVALID_MAC;
-    }
-    if (name) {
-        strncpy(device->name, name, sizeof(device->name));
-    }
-
-    return ESP_OK;
-}
-
-esp_err_t info_update_device_record_ip(uint8_t mac[6], uint32_t ip) {
-    TableDevices_Device *device = info_get_device(mac);
-    if (device == NULL) {
-        return ESP_ERR_INVALID_MAC;
-    }
-    memcpy(device->ip4, &ip, sizeof(ip));
-    return ESP_OK;
 }
 
 esp_err_t info_new_static_ip_record(uint8_t *buffer) {

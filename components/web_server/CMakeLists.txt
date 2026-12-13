@@ -24,7 +24,7 @@ set(JS_BUNDLE_GZ ${BUNDLE_DIR}/bundle.js.gz)
 idf_component_register(
     SRCS "web_server.c" ${INFO_PB_SRC} "info.c"
     INCLUDE_DIRS "include" ${INFO_PB_DIR}
-    REQUIRES nanopb "esp_http_server"
+    REQUIRES nanopb storage "esp_http_server"
     EMBED_FILES "web/index.html" "web/css/style.css" ${JS_BUNDLE_GZ}
 )
 
