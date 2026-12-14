@@ -8,7 +8,7 @@
 static const char *TAG = "Storage Device";
 
 typedef struct Device { 
-    char name[DEVICE_NAME_LENGTH];
+    char name[DEVICE_NAME_LENGTH + 1];
     uint8_t mac[6];
     uint32_t ip4;
     bool is_valid;
@@ -59,7 +59,7 @@ static device_t * storage_get_device(uint8_t mac[6]) {
         ++index;
     }
 
-   // ESP_LOGE(TAG, "Can't find device %s", MAC2STR(mac));
+    ESP_LOGE(TAG, "Can't find device");
 
     return NULL;
 }
@@ -138,13 +138,7 @@ esp_err_t storage_update_device_record_ip(uint8_t mac[6], uint32_t ip) {
     return device_set_ip4(device, ip);
 }
 
-storage_device_iter_t storage_get_device_list_iter() {
-    storage_device_iter_t iter = { .index = -1 };
-
-    return iter;
-}
-
-static device_t * _storage_get_next_device(storage_device_iter_t *iter) {
+static device_t * _storage_get_next_device(storage_iter_t *iter) {
     ++iter->index;
     if (iter->index < 0)
         iter->index = 0;
@@ -161,15 +155,15 @@ static device_t * _storage_get_next_device(storage_device_iter_t *iter) {
     return NULL;
 }
 
-esp_err_t storage_get_next_device(storage_device_iter_t *iter, char *name, uint8_t mac[6], uint8_t ip[4]) {
+esp_err_t storage_get_next_device(storage_iter_t *iter, char *name, uint8_t mac[6], uint8_t ip[4]) {
     device_t *device = _storage_get_next_device(iter);
     if (!device) {
         return ESP_ERR_NOT_FOUND;
     }
 
-    memcpy(name, device->name, 32);
-    memcpy(mac, device->mac, 6);
-    memcpy(ip, &device->ip4, 4);
+    strlcpy(name, device->name, DEVICE_NAME_LENGTH);
+    memcpy(mac, device->mac, sizeof(device->mac));
+    memcpy(ip, &device->ip4, sizeof(device->ip4));
 
     return ESP_OK;
 }

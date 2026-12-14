@@ -3,9 +3,10 @@
 #include "stdint.h"
 
 #define DOMAIN_TABLE_SIZE 10
+#define DOMAIN_MAX_LEN 253
 
 typedef struct domain {
-    char name[255];
+    char name[DOMAIN_MAX_LEN + 1];
     bool is_valid;
 } domain_t;
 
@@ -49,7 +50,7 @@ esp_err_t storage_new_domain_record(const char *domain) {
         return ESP_ERR_NO_MEM;
     }
 
-    strlcpy(record->name, domain, 25);
+    strlcpy(record->name, domain, DOMAIN_MAX_LEN);
     record->is_valid = true;
 
     return ESP_OK;
@@ -60,8 +61,8 @@ esp_err_t storage_remove_domain_record(const char *domain) {
     if (!record) {
         return ESP_ERR_NOT_FOUND;
     }
-    
-        record->is_valid = false;
+
+    record->is_valid = false;
 
     return ESP_OK;
 }   
@@ -75,13 +76,7 @@ bool storage_find_domain(const char *domain) {
     return false;
 }
 
-storage_domain_iter_t storage_get_domain_list_iter() {
-    storage_domain_iter_t iter = { .index = -1 };
-
-    return iter;
-}
-
-static domain_t * _storage_get_next_domain(storage_domain_iter_t *iter) {
+static domain_t * _storage_get_next_domain(storage_iter_t *iter) {
     ++iter->index;
     if (iter->index < 0)
         iter->index = 0;
@@ -98,13 +93,13 @@ static domain_t * _storage_get_next_domain(storage_domain_iter_t *iter) {
     return NULL;
 }
 
-esp_err_t storage_get_next_domain(storage_domain_iter_t *iter, char *name) {
+esp_err_t storage_get_next_domain(storage_iter_t *iter, char *name) {
     domain_t *domain = _storage_get_next_domain(iter);
     if (!domain) {
         return ESP_ERR_NOT_FOUND;
     }
 
-    memcpy(name, domain->name, 32);
+    strlcpy(name, domain->name, DOMAIN_MAX_LEN);
 
     return ESP_OK;
 }

@@ -29,7 +29,9 @@ static esp_err_t table_get_handler(httpd_req_t *req, get_table_t get_table) {
         return httpd_resp_send(req, (const char *)server_buffer, buflen);
     }
 
-    return ESP_ERR_HTTPD_TASK;
+    httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, NULL);
+
+    return ESP_ERR_HTTPD_INVALID_REQ;
 }
 
 static esp_err_t tableDevices_get_handler(httpd_req_t *req)
@@ -52,12 +54,20 @@ static esp_err_t tableBlacklistDNS_get_handler(httpd_req_t *req)
     return table_get_handler(req, info_get_table_blacklist_dns);
 }
 
-static esp_err_t new_record_handler(httpd_req_t *req, size_t record_size, add_new_record_t add_new_record) {
-    ESP_LOGI(TAG, "Content length: %u", (unsigned)req->content_len);
+static esp_err_t new_record_handler(httpd_req_t *req, add_new_record_t add_new_record) {
+    int received = 0;
 
-    httpd_req_recv(req, (char *)(server_buffer), INFO_PB_H_MAX_SIZE);
+    if (req->content_len == 0 || req->content_len > INFO_PB_H_MAX_SIZE) {
+        ESP_LOGE(TAG, "Wrong content length");
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, NULL);
+        goto invalid_request;
+    }
 
-    if (add_new_record(server_buffer, req->content_len) != 0) {
+    received = httpd_req_recv(req, (char *)(server_buffer), INFO_PB_H_MAX_SIZE);
+    if (received < 0)
+        goto invalid_request;
+
+    if (add_new_record(server_buffer, received) != 0) {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, NULL);
         goto invalid_request;
     }
@@ -69,7 +79,7 @@ invalid_request:
 }
 
 static esp_err_t tableBlacklistDNS_post_handler(httpd_req_t *req) {
-    return new_record_handler(req, BlacklistDNSRecord_size, info_new_blacklist_dns_record);
+    return new_record_handler(req, info_new_blacklist_dns_record);
 }
 
 static esp_err_t html_get_handler(httpd_req_t *req) {
@@ -160,7 +170,6 @@ esp_err_t router_web_server_start() {
         httpd_register_uri_handler(server, &tableStaticIP_get_uri);
         httpd_register_uri_handler(server, &tableStaticDNS_get_uri);
         httpd_register_uri_handler(server, &tableBlacklistDNS_get_uri);
-
 
         httpd_register_uri_handler(server, &tableBlacklistDNS_post_uri);
     } 

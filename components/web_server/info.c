@@ -7,6 +7,7 @@
 #include "info.h"
 #include "storage.h"
 
+#define ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))
 
 static const char *TAG = "Info";
 
@@ -18,7 +19,7 @@ static TableStaticIP tStaticIP = TableStaticIP_init_zero;
 static inline esp_err_t info_get_table(uint8_t *buffer, size_t *buflen, size_t table_size, const pb_msgdesc_t *fields, const void *table) {
     pb_ostream_t stream = pb_ostream_from_buffer(buffer, table_size);
     if (!pb_encode(&stream, fields, table)) {
-        ESP_LOGE(TAG, "get_table_devices: encoding error");
+        ESP_LOGE(TAG, "Encoding error");
         return ESP_FAIL;
     }
     *buflen = stream.bytes_written;
@@ -27,11 +28,11 @@ static inline esp_err_t info_get_table(uint8_t *buffer, size_t *buflen, size_t t
 }
 
 esp_err_t info_get_table_devices(uint8_t *buffer, size_t *buflen) {
-    storage_device_iter_t iter = storage_get_device_list_iter();
+    storage_iter_t iter = storage_get_iter();
     TableDevices_Device *record;
     int i = 0;
 
-    for (i = 0; i < TableDevices_size; ++i) {
+    for (i = 0; i < ARRAY_SIZE(tDevices.devices); ++i) {
         record = &tDevices.devices[i];
         if (storage_get_next_device(&iter, record->name, record->mac, record->ip4) != ESP_OK) {
             break;
@@ -51,11 +52,11 @@ esp_err_t info_get_table_static_dns(uint8_t *buffer, size_t *buflen) {
 }
 
 esp_err_t info_get_table_blacklist_dns(uint8_t *buffer, size_t *buflen) {
-    storage_domain_iter_t iter = storage_get_domain_list_iter();
+    storage_iter_t iter = storage_get_iter();
     BlacklistDNSRecord *record;
     int i = 0;
 
-    for (i = 0; i < TableBlacklistDNS_size; ++i) {
+    for (i = 0; i < ARRAY_SIZE(tBlacklistDNS.records); ++i) {
         record = &tBlacklistDNS.records[i];
         if (storage_get_next_domain(&iter, record->domain) != ESP_OK) {
             break;
@@ -63,6 +64,17 @@ esp_err_t info_get_table_blacklist_dns(uint8_t *buffer, size_t *buflen) {
     }
     tBlacklistDNS.records_count = i;
     return info_get_table(buffer, buflen, TableBlacklistDNS_size, TableBlacklistDNS_fields, &tBlacklistDNS);
+}
+
+static inline esp_err_t info_new_record(void *record, uint8_t *buffer, size_t len, const pb_msgdesc_t *fields) {
+    pb_istream_t stream = pb_istream_from_buffer(buffer, len);
+    bool status = pb_decode(&stream, fields, record);
+    if (!status) {
+        ESP_LOGE(TAG, "Decoding error");
+        return ESP_FAIL;
+    }
+
+    return ESP_OK;
 }
 
 esp_err_t info_new_static_ip_record(uint8_t *buffer) {
@@ -93,13 +105,10 @@ esp_err_t info_new_static_dns_record(uint8_t *buffer) {
 
 esp_err_t info_new_blacklist_dns_record(uint8_t *buffer, size_t len) {
     BlacklistDNSRecord *record = &tBlacklistDNS.records[0];
-    pb_istream_t stream = pb_istream_from_buffer(buffer, len);
-    bool status = pb_decode(&stream, BlacklistDNSRecord_fields, record);
-    if (!status) {
-        ESP_LOGE(TAG, "new_blacklist_dns_record: decoding error");
-        return ESP_FAIL;
-    }
-
+    esp_err_t ret = info_new_record(record, buffer, len, BlacklistDNSRecord_fields);
+    if (ret != ESP_OK)
+        return ret;
+    
     return storage_new_domain_record(record->domain);
 }
 
