@@ -3,6 +3,7 @@
 #include "esp_log.h"
 #include "server.h"
 #include "protocol.h"
+#include "domain_info.h"
 
 #define DNS_MAX_DOMAIN_LENGTH 255
 #define DNS_MAX_BLOCKED_DOMAINS 10
@@ -84,28 +85,31 @@ dns_result_t dns_domain_block(dns_server_t dns, domain_t domain) {
 
     dns_t *dns_server = (dns_t *)dns;
 
-    if (dns_server->blocked_domains_free_list == NULL) {
-        return DNS_RESULT_ERR; // No free blocked domain slots available
-    }
+    // if (dns_server->blocked_domains_free_list == NULL) {
+    //     return DNS_RESULT_ERR; // No free blocked domain slots available
+    // }
 
-    blocked_domain_t *new_blocked_domain = dns_server->blocked_domains_free_list;
-    dns_server->blocked_domains_free_list = new_blocked_domain->next;
-    new_blocked_domain->next = dns_server->blocked_domains_head;
-    dns_server->blocked_domains_head = new_blocked_domain;
+    // blocked_domain_t *new_blocked_domain = dns_server->blocked_domains_free_list;
+    // dns_server->blocked_domains_free_list = new_blocked_domain->next;
+    // new_blocked_domain->next = dns_server->blocked_domains_head;
+    // dns_server->blocked_domains_head = new_blocked_domain;
 
-    memcpy(new_blocked_domain->domain, domain, strlen(domain) + 1);
+    // memcpy(new_blocked_domain->domain, domain, strlen(domain) + 1);
 
-    return DNS_RESULT_OK;
+    // return DNS_RESULT_OK;
+
+    return storage_new_domain_record(domain);
 }
 
 bool dns_domain_is_blocked(dns_server_t dns, domain_t domain) {
     dns_t *dns_server = (dns_t *)dns;
-    for (blocked_domain_t *bd = dns_server->blocked_domains_head; bd != NULL; bd = bd->next) {
-        if (strcmp(bd->domain, domain) == 0) {
-            return true;
-        }
-    }
-    return false;
+    // for (blocked_domain_t *bd = dns_server->blocked_domains_head; bd != NULL; bd = bd->next) {
+    //     if (strcmp(bd->domain, domain) == 0) {
+    //         return true;
+    //     }
+    // }
+    // return false;
+    return storage_find_domain(domain);
 }
 
 void dns_domain_unblock(dns_server_t dns, domain_t domain) {
@@ -115,19 +119,21 @@ void dns_domain_unblock(dns_server_t dns, domain_t domain) {
 
     dns_t *dns_server = (dns_t *)dns;
 
-    blocked_domain_t *prev = NULL;
-    for (blocked_domain_t *bd = dns_server->blocked_domains_head; bd != NULL; prev = bd, bd = bd->next) {
-        if (strcmp(bd->domain, domain) == 0) {
-            if (prev) {
-                prev->next = bd->next;
-            } else {
-                dns_server->blocked_domains_head = bd->next;
-            }
-            bd->next = dns_server->blocked_domains_free_list;
-            dns_server->blocked_domains_free_list = bd;
-            return;
-        }
-    }
+    // blocked_domain_t *prev = NULL;
+    // for (blocked_domain_t *bd = dns_server->blocked_domains_head; bd != NULL; prev = bd, bd = bd->next) {
+    //     if (strcmp(bd->domain, domain) == 0) {
+    //         if (prev) {
+    //             prev->next = bd->next;
+    //         } else {
+    //             dns_server->blocked_domains_head = bd->next;
+    //         }
+    //         bd->next = dns_server->blocked_domains_free_list;
+    //         dns_server->blocked_domains_free_list = bd;
+    //         return;
+    //     }
+    // }
+
+    storage_remove_domain_record(domain);
 }
 
 dns_result_t dns_process(dns_server_t dns, const msg_t *req, msg_t *resp) {

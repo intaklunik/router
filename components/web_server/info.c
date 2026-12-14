@@ -5,7 +5,7 @@
 #include "pb_decode.h"
 #include "esp_log.h"
 #include "info.h"
-#include "device_info.h"
+#include "storage.h"
 
 
 static const char *TAG = "Info";
@@ -51,6 +51,17 @@ esp_err_t info_get_table_static_dns(uint8_t *buffer, size_t *buflen) {
 }
 
 esp_err_t info_get_table_blacklist_dns(uint8_t *buffer, size_t *buflen) {
+    storage_domain_iter_t iter = storage_get_domain_list_iter();
+    BlacklistDNSRecord *record;
+    int i = 0;
+
+    for (i = 0; i < TableBlacklistDNS_size; ++i) {
+        record = &tBlacklistDNS.records[i];
+        if (storage_get_next_domain(&iter, record->domain) != ESP_OK) {
+            break;
+        }
+    }
+    tBlacklistDNS.records_count = i;
     return info_get_table(buffer, buflen, TableBlacklistDNS_size, TableBlacklistDNS_fields, &tBlacklistDNS);
 }
 
@@ -80,33 +91,22 @@ esp_err_t info_new_static_dns_record(uint8_t *buffer) {
     return ESP_OK;
 }
 
-esp_err_t info_new_blacklist_dns_record(uint8_t *buffer) {
-    BlacklistDNSRecord *record = &tBlacklistDNS.records[tBlacklistDNS.records_count];
-    pb_istream_t stream = pb_istream_from_buffer(buffer, BlacklistDNSRecord_size);
+esp_err_t info_new_blacklist_dns_record(uint8_t *buffer, size_t len) {
+    BlacklistDNSRecord *record = &tBlacklistDNS.records[0];
+    pb_istream_t stream = pb_istream_from_buffer(buffer, len);
     bool status = pb_decode(&stream, BlacklistDNSRecord_fields, record);
     if (!status) {
         ESP_LOGE(TAG, "new_blacklist_dns_record: decoding error");
         return ESP_FAIL;
     }
-    ++tBlacklistDNS.records_count;
 
-    return ESP_OK;
+    return storage_new_domain_record(record->domain);
 }
 
 esp_err_t info_get_static_dns_record(const char *name, uint32_t *ip) {
     for (int i = 0; i < tStaticDNS.records_count; ++i) {
         if (strcmp(name, tStaticDNS.records[i].domain)) {
             memcpy(ip, tStaticDNS.records[i].ip4, 4);
-            return ESP_OK;
-        }
-    }
-
-    return ESP_ERR_NOT_FOUND;
-}
-
-esp_err_t info_get_blacklist_dns_record(const char *name) {
-    for (int i = 0; i < tBlacklistDNS.records_count; ++i) {
-        if (strcmp(name, tBlacklistDNS.records[i].domain)) {
             return ESP_OK;
         }
     }

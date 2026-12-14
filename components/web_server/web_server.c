@@ -52,6 +52,26 @@ static esp_err_t tableBlacklistDNS_get_handler(httpd_req_t *req)
     return table_get_handler(req, info_get_table_blacklist_dns);
 }
 
+static esp_err_t new_record_handler(httpd_req_t *req, size_t record_size, add_new_record_t add_new_record) {
+    ESP_LOGI(TAG, "Content length: %u", (unsigned)req->content_len);
+
+    httpd_req_recv(req, (char *)(server_buffer), INFO_PB_H_MAX_SIZE);
+
+    if (add_new_record(server_buffer, req->content_len) != 0) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, NULL);
+        goto invalid_request;
+    }
+
+    return ESP_OK;
+
+invalid_request:
+    return ESP_ERR_HTTPD_INVALID_REQ;
+}
+
+static esp_err_t tableBlacklistDNS_post_handler(httpd_req_t *req) {
+    return new_record_handler(req, BlacklistDNSRecord_size, info_new_blacklist_dns_record);
+}
+
 static esp_err_t html_get_handler(httpd_req_t *req) {
     size_t len = index_html_end - index_html_start;
     httpd_resp_set_type(req, "text/html");
@@ -119,6 +139,12 @@ static const httpd_uri_t tableBlacklistDNS_get_uri = {
     .handler = tableBlacklistDNS_get_handler,
 };
 
+static const httpd_uri_t tableBlacklistDNS_post_uri = {
+    .uri = "/tableBlacklistDNS",
+    .method = HTTP_POST,
+    .handler = tableBlacklistDNS_post_handler,
+};
+
 esp_err_t router_web_server_start() {    
     esp_err_t err;
     static httpd_handle_t server = NULL;
@@ -134,6 +160,9 @@ esp_err_t router_web_server_start() {
         httpd_register_uri_handler(server, &tableStaticIP_get_uri);
         httpd_register_uri_handler(server, &tableStaticDNS_get_uri);
         httpd_register_uri_handler(server, &tableBlacklistDNS_get_uri);
+
+
+        httpd_register_uri_handler(server, &tableBlacklistDNS_post_uri);
     } 
 
     return err;

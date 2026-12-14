@@ -45,7 +45,7 @@ const tableConfigs = {
         newRecord: {
             msgCreate: () => new root.StaticDNSRecord(),
             fields: [
-                { setData: (msg, data) => msg.setDomain(data.get('domain')) },
+                { setData: (msg, data) => msg.setDomain(data.get('Domain Name')) },
                 { setData: (msg, data) => msg.setIp4(data.get('ip4')) }
             ]
         },
@@ -60,7 +60,7 @@ const tableConfigs = {
         newRecord: {
             msgCreate: () => new root.BlacklistDNSRecord(),
             fields: [
-                { setData: (msg, data) => msg.setDomain(data.get('domain')) },
+                { setData: (msg, data) => msg.setDomain(data.get('Domain Name')) },
             ]
         },
     },
@@ -145,7 +145,17 @@ addForms.forEach(form => {
     const table = form.closest(".info-block").querySelector("table");
     const tableConfig = tableConfigs[table.id];
     form.addEventListener("submit", (e) => {
-    
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const msg = tableConfig.newRecord.msgCreate();
+        tableConfig.newRecord.fields.forEach(field => field.setData(msg, data));
+        fetch(tableConfig.uri, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: msg.serializeBinary()
+        }).then(response => console.log("done"));
+        updateTable(table, 1);
+        e.currentTarget.reset();
     });
 
     form.addEventListener("reset", () => form.classList.toggle("shown"));
